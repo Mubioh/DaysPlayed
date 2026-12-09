@@ -2,11 +2,10 @@ package me.mubioh.daysplayed.client.hud;
 
 import me.mubioh.daysplayed.config.DaysPlayedConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
 
 public class DaysDisplay implements HudElement {
 
@@ -19,26 +18,25 @@ public class DaysDisplay implements HudElement {
     private static final long MAX_DAYS = 89477L;
 
     @Override
-    public void render(DrawContext context, RenderTickCounter tickCounter) {
-        final MinecraftClient client = MinecraftClient.getInstance();
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        final Minecraft client = Minecraft.getInstance();
 
-        if (client.options.hudHidden) return;
-        if (client.player == null) return;
-        if (client.world == null) return;
-        if (client.getDebugHud().shouldShowDebugHud()) return;
+        if (client.gui.hud.isHidden() || client.player == null || client.level == null) return;
+        if (client.getDebugOverlay().showDebugScreen()) return;
         if (!DaysPlayedConfig.instance().showDaysPlayed()) return;
 
-        final World world = client.world;
-        final long day = world.getTimeOfDay() / 24000L;
+        final Level level = client.level;
+        final long day = level.getOverworldClockTime() / 24000L;
 
-        final Text daysText = (day > MAX_DAYS)
-                ? Text.translatable("hud.days_played.too_many")
-                : Text.translatable("hud.days_played", day);
+        final Component daysText = (day > MAX_DAYS)
+                ? Component.translatable("hud.days_played.too_many")
+                : Component.translatable("hud.days_played", day);
 
-        final int textWidth = client.textRenderer.getWidth(daysText);
-        final int textHeight = client.textRenderer.fontHeight;
+        final int textWidth = client.font.width(daysText);
+        final int textHeight = client.font.lineHeight;
 
-        final int y = (client.getWindow().getScaledHeight() / 10) + textHeight + 6;
+        // Positioned below the Coordinates (scaledHeight / 10 + height + padding)
+        final int y = (client.getWindow().getGuiScaledHeight() / 10) + textHeight + 6;
         final int x = 0;
 
         final int bgLeft = x;
@@ -46,7 +44,7 @@ public class DaysDisplay implements HudElement {
         final int bgRight = x + textWidth + (TEXT_PADDING_X * 2);
         final int bgBottom = y + textHeight + TEXT_PADDING_Y;
 
-        context.fill(bgLeft, bgTop, bgRight, bgBottom, BACKGROUND_COLOR);
-        context.drawTextWithShadow(client.textRenderer, daysText, x + TEXT_PADDING_X, y, TEXT_COLOR);
+        graphics.fill(bgLeft, bgTop, bgRight, bgBottom, BACKGROUND_COLOR);
+        graphics.text(client.font, daysText, x + TEXT_PADDING_X, y, TEXT_COLOR, true);
     }
 }
